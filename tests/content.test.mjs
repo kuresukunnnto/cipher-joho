@@ -16,7 +16,8 @@ for (const k in F.FIGS) ok(UNITS.some(u => u.fig === k || F.FIGS[k].unit === u.i
 for (const [k, { g }] of Object.entries(GEN)) for (let i = 0; i < g.count; i++) for (const s of g.calc || g.trace ? Array.from({ length: 60 }, (_, j) => 1 + j * 16) : [1, 333, 500, 998]) {
   const seed = i * 1000 + s, p = B.problem({ k, seed }), f = p.fields[0]; ok(p.q && p.hint && p.sol.every(Boolean) && !/undefined|NaN|Infinity/.test(JSON.stringify(p)), `${k}#${seed} の文`);
   if (f.type === 'choice') { ok(f.choices.length === 4 && new Set(f.choices).size === 4 && f.choices.every(Boolean), `${k}#${seed} の選択肢 ${f.choices}`); ok(B.grade(f.ans, f) === 'ok' && B.grade(String((+f.ans + 1) % 4), f) === 'ng', `${k}#${seed} の採点`); }
-  else ok([f.ans, ...f.alt].every(a => B.grade(a, f) === 'ok') && B.grade('ちがう答え', f) === 'ng', `${k}#${seed} の採点`);
+  if (g.calc === 'n') { const nm = c => c.replace(/\d+\.\d+/g, x => +x); ok(f.choices.filter(c => nm(c) === nm(f.choices[+f.ans])).length === 1, `${k}#${seed} に、正解と同じ大きさの選択肢がある ${f.choices}`); }
+  if (f.type !== 'choice') ok([f.ans, ...f.alt].every(a => B.grade(a, f) === 'ok') && B.grade('ちがう答え', f) === 'ng', `${k}#${seed} の採点`);
   if (s === 333) ok(JSON.stringify(B.problem({ k, seed }).fields) === JSON.stringify(p.fields), `${k}#${seed} が毎回変わる`);
 }
 for (const c of ['', 'form', 'none']) {
@@ -25,6 +26,8 @@ for (const c of ['', 'form', 'none']) {
 }
 S.setting('calc', '');
 for (const u of UNITS) u.line === 'j' ? ok(B.nextOf(u.id).length && B.nextOf(u.id).every(x => x && x.line !== 'j'), `${u.id} の先の単元`) : ok(B.baseOf(u.id).length, `${u.id} の土台になる中学の単元`);
+// 選択肢は毎回ならべかわるので、解説で「2つ目の選択肢」のように位置で指さない
+for (const x of [...UNITS.flatMap(u => u.xs), ...B.HARD]) if (!/\n[ab] /.test(x.q)) ok(!/[2-4]つ目は.*(重複|もれ)|番目の選択肢/.test(x.s), `解説が選択肢の位置を指している: ${x.s.slice(0, 30)}`);
 ok(new Set(B.LABS.map(x => x.id)).size === B.LABS.length, '大問のidが重複');
 for (const h of B.HARD) { ok(UNIT[h.unit] && UNIT[h.unit].line !== 'j', `満点の問題 ${h.unit}`); [h.q, h.a, ...h.w, h.g, h.s, h.n].forEach(s => { bold(s, h.unit); ok(s.length > 1 || /\d/.test(s), `満点の問題 ${h.unit} の空欄`); }); }
 for (const { graph: g, id, table } of B.LABS) { ok(g || table || B.LABS.find(x => x.id === id).prog || B.LABS.find(x => x.id === id).text, `大問 ${id} の資料`); if (g?.lines) for (const l of g.lines) ok(l.p.every(([x, y], i) => x >= g.xr[0] && x <= g.xr[1] && y >= g.yr[0] && y <= g.yr[1]), `大問 ${id} のグラフのはみ出し`); if (table) ok(table.every(r => r.length === table[0].length), `大問 ${id} の表`); }

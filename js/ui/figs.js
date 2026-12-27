@@ -74,12 +74,12 @@ function rgbFig(el) {
   el.oninput = () => { v = [0, 1, 2].map(i => +$(`#c${i}`, el).value); up(); }; el.onclick = e => { const c = e.target.closest('[data-c]'); if (c) { v = RGB[c.dataset.c].slice(1); up(); } }; up();
 }
 function waveFig(el) {
-  let s = 12, b = 3, f = 2; const W = 340, H = 200, X = t => 30 + t * 296, Y = v => 96 - v * 80, F = t => Math.sin(t * f * 2 * Math.PI + .5) * .8 + (f < 5 ? Math.sin(t * f * 4 * Math.PI) * .18 : 0);
+  let s = 12, b = 3, f = 2; const W = 340, H = 200, X = t => 30 + t * 296, Y = v => 96 - v * 80, F = t => Math.sin(t * f * 2 * Math.PI + .5) * .9;
   el.innerHTML = `<p class="lead">一定の間隔で波の高さを読み(標本化)、いちばん近い段階に直し(量子化)、2進法にします(符号化)。</p><div id="wv"></div>${range('ws', '標本化', 4, 40, 1, s)}${range('wb', '量子化', 1, 5, 1, b)}${range('wf', '音の高さ', 1, 10, 1, f)}<div id="wi"></div>`;
   const up = () => { const L = 2 ** b, q = v => cl(Math.floor((v + 1) / 2 * L), 0, L - 1), back = k => (k + .5) / L * 2 - 1, P = Array.from({ length: s }, (_, i) => [i / s, q(F(i / s))]);
     $('#wv', el).innerHTML = svg(W, H, `${Array.from({ length: L + 1 }, (_, i) => `<path d="M30 ${Y(i / L * 2 - 1)}H326" class="gl0"/>`).join('')}${b < 4 ? Array.from({ length: L }, (_, i) => tx(25, Y(back(i)) + 4, i, 'text-anchor="end"')).join('') : ''}<path d="M${Array.from({ length: 297 }, (_, i) => `${X(i / 296)} ${Y(F(i / 296)).toFixed(1)}`).join('L')}" class="ln thin"/><path d="M${P.map(([t, k], i) => `${X(t).toFixed(1)} ${Y(back(k)).toFixed(1)}H${X((i + 1) / s).toFixed(1)}`).join('V' ).replace(/V[\d.]+ ([\d.]+)/g, 'V$1')}" class="ln r"/>${P.map(([t, k]) => `<circle cx="${X(t).toFixed(1)}" cy="${Y(back(k)).toFixed(1)}" r="3.5" class="e1"/>`).join('')}${tx(178, 194, '時間(1秒ぶん)', mid)}`, `波を1秒に${s}回、${L}段階で読みとった図`);
     $('#wso', el).textContent = s + 'Hz'; $('#wbo', el).textContent = b + 'ビット'; $('#wfo', el).textContent = f + 'Hz';
-    $('#wi', el).innerHTML = info(P.slice(0, 6).map(([, k]) => k.toString(2).padStart(b, '0')).join(' ') + ' …', `1秒ぶんのデータ量は ${s} × ${b} = ${s * b} ビット。段階は 2の${b}乗 = ${L}。`) + info(s > 2 * f ? 'もとの波の形が残る' : '別の低い音になってしまう', `標本化定理: 音の周波数(${f}Hz)の2倍より多く読みとる必要がある。${f} × 2 = ${f * 2}Hz に対して、今は ${s}Hz。`) + '<p class="cite">見やすいように、とても低い周波数で表しています。CDは44,100Hz・16ビット・2チャンネルです。</p>'; };
+    $('#wi', el).innerHTML = info(P.slice(0, 6).map(([, k]) => k.toString(2).padStart(b, '0')).join(' ') + ' …', `1秒ぶんのデータ量は ${s} × ${b} = ${s * b} ビット。段階は 2の${b}乗 = ${L}。`) + info(s > 2 * f ? 'もとの波の形が残る' : 'もとの波の形がわからなくなる', `標本化定理: 音の周波数(${f}Hz)の2倍より多く読みとる必要がある。${f} × 2 = ${f * 2}Hz に対して、今は ${s}Hz。`) + '<p class="cite">見やすいように、とても低い周波数で表しています。CDは44,100Hz・16ビット・2チャンネルです。</p>'; };
   el.oninput = () => { s = +$('#ws', el).value; b = +$('#wb', el).value; f = +$('#wf', el).value; up(); }; up();
 }
 
