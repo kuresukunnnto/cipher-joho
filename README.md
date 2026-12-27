@@ -33,3 +33,5 @@
 直したら `node tests/content.test.mjs` と `node tests/study.test.mjs` で確かめます。プログラムの答えは実際に動かして照合し、大問の空欄は、まちがいの選択肢では正しく動かないことまで調べます。
 
 公開するときは、`js/ui/update.js` の `VER` と `version.json` を同じ値で上げてください。開いているアプリが新しい版に気づきます。`js/` にファイルを足したときは `sw.js` の一覧にも足します。`manifest.webmanifest` の `id` と記録のキーは、公開後は変えないでください。
+
+[Astrolabe](https://github.com/kuresukunnnto/astrolabe) の一括設定(志望校・試験日・共通テストの日・科目)は、共通のキー `astrolabe-share-v1` を `js/core/share.js` が読んで、計画に写します。このアプリからそのキーには書きません。形は Astrolabe の README にあります。
