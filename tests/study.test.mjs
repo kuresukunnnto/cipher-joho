@@ -6,7 +6,8 @@ ok(S.bkMark('s-info.t', 2) === 2 && S.bkMark('s-info.t', 3) === 1 && S.bkMark('s
 ok(S.wrongList().join() === 's-info.t#3005', '解き直しの一覧'); ok(S.state().miss.length === 1 && S.state().miss[0].c === 'know', '理由の選び直し');
 ok(W.ranking()[0]?.k === 's-info.t' && W.drill(5).every(k => k === 's-info.t'), '弱点');
 S.record('s-info.t', 1, { seed: 3005 }); ok(!S.wrongList().length, '正解したら一覧から消える');
-const J = S.exportJSON(); S.reset(); ok(!S.state().skills['s-info.t'], '消す'); S.importJSON(J); ok(S.state().skills['s-info.t'].n === 3, 'バックアップから戻す');
+S.learnQ('s-info', 0, true); S.learnDone('s-info'); ok(S.learned('s-info') && S.learnMark('s-info', 0) === 2 && !S.learned('s-prob'), '「学ぶ」の記録');
+const J = S.exportJSON(); S.reset(); ok(!S.state().skills['s-info.t'], '消す'); S.importJSON(J); ok(S.state().skills['s-info.t'].n === 3, 'バックアップから戻す'); ok(S.learned('s-info') && S.learnMark('s-info', 0) === 2, '「学ぶ」の記録もバックアップから戻る');
 let e = 0; try { S.importJSON(JSON.stringify({ app: 'moreira', data: { v: 1 } })); } catch { e = 1; } ok(e, 'Lemma 数学のバックアップは受けつけない');
 ok(localStorage.getItem('moreira-v1') === null, 'Lemma 数学の記録にさわらない');
 const set = B.makeSet(B.unitKeys(B.UNIT['d-bin']), 10); ok(set.length === 10 && set.every(B.validItem), '10問テスト');

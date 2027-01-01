@@ -12,6 +12,14 @@ for (const u of UNITS) {
   if (u.fig) ok(F.FIGS[u.fig] && F.FIGS[u.fig], `${u.id} の図解 ${u.fig}`);
 }
 for (const k in F.FIGS) ok(UNITS.some(u => u.fig === k || F.FIGS[k].unit === u.id), `図解 ${k} を使う単元がない`);
+// 「学ぶ」: 全部の単元にあり、高校と中3の段には確認の問題がある。プログラムは書いてある結果と同じに動く
+const { KISO } = await import('../js/data/kiso.js');
+ok(UNITS.every(u => KISO[u.id]) && Object.keys(KISO).every(k => UNIT[k]), '「学ぶ」の単元');
+for (const u of UNITS) { const K = KISO[u.id]; ok(K.steps.length >= 3 && K.sum.length >= 3 && K.goal && K.pre.every(x => UNIT[x]), `学ぶ ${u.id} の項目`);
+  K.steps.forEach((s, i) => { const w = `学ぶ ${u.id} ${i + 1}`; ok(!!s.q === (u.line !== 'j' || s.g === '中3'), `${w} の確認の問題`); ok(u.line !== 'j' || s.g || u.id === 'j-pc', `${w} の学年`); ok(s.b.length, `${w} の本文`);
+    for (const t of [s.h, ...s.b.flatMap(b => b.t === 'P' ? [] : [b.x, b.n || '']).flat(3), ...(s.q ? [s.q.q, s.q.a, ...s.q.w, s.q.s] : [])]) bold(t, w);
+    if (s.q) ok(new Set([s.q.a, ...s.q.w]).size === 3 && !/番目の選択肢|[上下]の選択肢/.test(s.q.s), `${w} の選択肢`);
+    for (const b of s.b) { if (b.t === 'F') ok(F.FIGS[b.x], `${w} の図解`); if (b.t === 'P') { const r = exec(b.x); ok(!r.err && r.out.join('\n') === b.o.join('\n'), `${w} のプログラム: ${r.err || r.out}`); } } }); }
 // 全部の項目について、種(乱数)を変えて問題をつくる
 for (const [k, { g }] of Object.entries(GEN)) for (let i = 0; i < g.count; i++) for (const s of g.calc || g.trace ? Array.from({ length: 60 }, (_, j) => 1 + j * 16) : [1, 333, 500, 998]) {
   const seed = i * 1000 + s, p = B.problem({ k, seed }), f = p.fields[0]; ok(p.q && p.hint && p.sol.every(Boolean) && !/undefined|NaN|Infinity/.test(JSON.stringify(p)), `${k}#${seed} の文`);

@@ -1,6 +1,6 @@
 // 学習計画。試験日・分野・1日に使える時間から、その日の課題を毎回計算する(画面には依存しない)
 import { byLine, UNIT, LINES, JR, KIND } from './bank.js';
-import { state, today, dueSkills, wrongList, mastery } from './store.js';
+import { state, today, dueSkills, wrongList, mastery, learned } from './store.js';
 const DAY = 864e5, at = s => new Date(s + 'T00:00:00').getTime();
 export const daysLeft = (p, now = new Date()) => Math.max(0, Math.round((at(p.date) - at(today(now))) / DAY));
 /** 進める順。中学の土台を入れたときは、それを先に終わらせる。高校の分野は、残りの多いものから交互に */
@@ -20,7 +20,7 @@ export function tasks(p, now = new Date()) {
   if (due) T('rev', '', '復習', `前にまちがえた問題と、忘れるころの問題`, 'review');
   if (ph === 0) {
     const left = planUnits(p).filter(u => !doneUnit(p, u)), doneToday = planUnits(p).filter(u => { const t = (p.done || {})['u:' + u]; return t && today(new Date(t)) === d; }), n = Math.max(1, Math.min(4, Math.ceil(pace(p, now).per - .15))), show = [...doneToday, ...left].slice(0, Math.max(n, doneToday.length));
-    show.forEach(u => out.push({ id: 'u:' + u, line: UNIT[u].line, name: UNIT[u].name, note: '解説を赤シートで読み、10問テストで確かめる', go: 'unit', u }));
+    show.forEach(u => out.push({ id: 'u:' + u, line: UNIT[u].line, name: UNIT[u].name, note: learned(u) ? '解説を赤シートで読み、10問テストで確かめる' : '「学ぶ」を上から読み、10問テストで確かめる', go: 'unit', u }));
   } else {
     const weak = main.flatMap(l => byLine[l]).sort((a, b) => mastery(a).m - mastery(b).m).slice(0, 6), u = weak[day % weak.length];
     T('x', u.line, u.name, ph === 1 ? '弱い単元の発展問題を15問' : '最後の確認を15問', 'hard:' + u.id);
