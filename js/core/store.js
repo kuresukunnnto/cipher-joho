@@ -3,7 +3,7 @@
 const KEY = 'cipher-joho-v1', SKEY = 'cipher-joho-session', APP = 'cipher-joho'; // 記録が読めなくなるので、アプリの名前が変わっても変えない
 const DAY = 86400000, GAP = [0, 1, 3, 7, 14, 30, 60];
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const fresh = () => ({ v: 1, skills: {}, wrong: {}, fav: {}, cards: {}, ex: {}, bk: {}, miss: [], plan: null, days: {}, mocks: [], settings: { goal: 20, theme: '', subs: [], calc: '', t: 0 }, last: null });
+const fresh = () => ({ v: 1, skills: {}, wrong: {}, fav: {}, cards: {}, ex: {}, learn: {}, bk: {}, miss: [], plan: null, days: {}, mocks: [], settings: { goal: 20, theme: '', subs: [], calc: '', t: 0 }, last: null });
 let S = fresh();
 try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) S = { ...fresh(), ...j, settings: { ...fresh().settings, ...j.settings } }; } catch { /* 保存が使えない環境でも動く */ }
 export const state = () => S;
@@ -25,6 +25,12 @@ export const allow = g => !g.calc || !S.settings.calc || (S.settings.calc === 'f
 /** 例題の理解度 0=未 1=× 2=△ 3=○ */
 export const markEx = (k, m) => { S.ex[k] = { m, t: Date.now() }; save(); };
 export const exMark = k => S.ex[k]?.m || 0;
+/** 「学ぶ」の記録。{ q:{段の番号: 1=まちがえた 2=できた}, done 読み終えた時刻, t } */
+const lrn = id => (S.learn ||= {})[id] ||= { q: {}, t: 0 };
+export const learnQ = (id, i, ok) => { const x = lrn(id); (x.q ||= {})[i] = ok ? 2 : 1; x.t = Date.now(); save(); };
+export const learnDone = (id, on = true) => { const x = lrn(id); if (on) x.done = Date.now(); else delete x.done; x.t = Date.now(); save(); };
+export const learned = id => S.learn?.[id]?.done || 0;
+export const learnMark = (id, i) => S.learn?.[id]?.q?.[i] || 0;
 /** 項目ごとの状態 0=まだ 1=まちがえた 2=できた */
 export const bkMark = (k, i) => S.bk[k]?.[i] || 0;
 /** まちがえた理由を1件残す。同じ解答の選び直しは上書き */
@@ -61,7 +67,7 @@ const mergeBk = (a = {}, b = {}) => { const o = JSON.parse(JSON.stringify(a)); f
 const age = p => !p ? 0 : p.auto && !Object.keys(p.done || {}).length ? 1 : num(p.t);
 export function merge(a, b) {
   const pick = (x = {}, y = {}, f = 't') => { const o = { ...x }; for (const k in y) if (y[k] && typeof y[k] === 'object' && (!o[k] || num(y[k][f]) > num(o[k][f]))) o[k] = y[k]; return o; };
-  const out = { ...fresh(), skills: pick(a.skills, b.skills), wrong: pick(a.wrong, b.wrong), fav: pick(a.fav, b.fav), cards: pick(a.cards, b.cards), ex: pick(a.ex, b.ex), bk: mergeBk(a.bk, b.bk), miss: [...new Map([...(a.miss || []), ...(b.miss || [])].filter(m => m && num(m.t)).map(m => [m.id || m.t, m])).values()].sort((x, y) => x.t - y.t).slice(-200), plan: age(b.plan) > age(a.plan) ? b.plan : a.plan || null, days: pick(a.days, b.days, 'n') };
+  const out = { ...fresh(), skills: pick(a.skills, b.skills), wrong: pick(a.wrong, b.wrong), fav: pick(a.fav, b.fav), cards: pick(a.cards, b.cards), ex: pick(a.ex, b.ex), learn: pick(a.learn, b.learn), bk: mergeBk(a.bk, b.bk), miss: [...new Map([...(a.miss || []), ...(b.miss || [])].filter(m => m && num(m.t)).map(m => [m.id || m.t, m])).values()].sort((x, y) => x.t - y.t).slice(-200), plan: age(b.plan) > age(a.plan) ? b.plan : a.plan || null, days: pick(a.days, b.days, 'n') };
   const seen = new Set(); out.mocks = [...(a.mocks || []), ...(b.mocks || [])].filter(m => m && !seen.has(m.t) && seen.add(m.t)).sort((x, y) => y.t - x.t).slice(0, 60);
   out.settings = num((b.settings || {}).t) > num((a.settings || {}).t) ? { ...fresh().settings, ...b.settings } : a.settings; out.last = a.last || b.last || null; return out;
 }
